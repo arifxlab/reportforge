@@ -1,7 +1,9 @@
 from datetime import datetime
 from decimal import Decimal
 
+from app.core.exceptions import InvalidReportPeriodError
 from app.repositories.report_repository import ReportRepository
+from app.reports.pdf_generator import PDFReportGenerator
 from app.services.report_cache import ReportCache
 
 
@@ -12,9 +14,13 @@ class ReportService:
         self,
         repository: ReportRepository,
         cache: ReportCache | None = None,
+        pdf_generator: PDFReportGenerator | None = None,
     ) -> None:
         self.repository = repository
         self.cache = cache or ReportCache()
+        self.pdf_generator = pdf_generator or PDFReportGenerator(
+            "storage/reports"
+        )
 
     async def generate_report(
         self,
@@ -24,9 +30,7 @@ class ReportService:
         """Generate the complete report for the requested period."""
 
         if start_date >= end_date:
-            raise ValueError(
-                "start_date must be earlier than end_date"
-            )
+            raise InvalidReportPeriodError()
 
         cache_start = start_date.isoformat()
         cache_end = end_date.isoformat()
@@ -95,3 +99,17 @@ class ReportService:
         )
 
         return report
+
+    async def generate_pdf_report(
+        self,
+        start_date: datetime,
+        end_date: datetime,
+    ):
+        """Generate and persist a PDF report for the requested period."""
+
+        report = await self.generate_report(
+            start_date=start_date,
+            end_date=end_date,
+        )
+
+        return self.pdf_generator.generate(report)

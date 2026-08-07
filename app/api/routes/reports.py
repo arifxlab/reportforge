@@ -7,6 +7,7 @@ from app.core.database import AsyncSessionLocal
 from app.repositories.report_repository import ReportRepository
 from app.reports.pdf_generator import PDFReportGenerator
 from app.schemas.report import ReportResponse
+from app.services.report_cache import ReportCache
 from app.services.report_service import ReportService
 
 
@@ -24,17 +25,18 @@ async def get_db_session():
 def get_report_service(
     session: AsyncSession = Depends(get_db_session),
 ) -> ReportService:
-    repository = ReportRepository(
-        session
-    )
+    repository = ReportRepository(session)
+
+    cache = ReportCache()
 
     pdf_generator = PDFReportGenerator(
         "storage/reports"
     )
 
     return ReportService(
-        repository,
-        pdf_generator,
+        repository=repository,
+        cache=cache,
+        pdf_generator=pdf_generator,
     )
 
 
