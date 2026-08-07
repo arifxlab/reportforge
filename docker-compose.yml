@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: reportforge-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: reportforge
+      POSTGRES_USER: reportforge
+      POSTGRES_PASSWORD: reportforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - reportforge_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reportforge -d reportforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8
+    container_name: reportforge-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - reportforge_redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  reportforge_postgres_data:
+  reportforge_redis_data:

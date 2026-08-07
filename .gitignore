@@ -1,0 +1,38 @@
+# Python
+
+**pycache**/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environment
+
+.venv/
+venv/
+env/
+
+# Environment variables
+
+.env
+
+# IDE
+
+.idea/
+.vscode/
+
+# Test / coverage
+
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Generated reports
+
+storage/reports/
+
+# OS
+
+.DS_Store
+Thumbs.db
