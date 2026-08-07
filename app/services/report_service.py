@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from app.repositories.report_repository import ReportRepository
-from app.reports.pdf_generator import PDFReportGenerator
+from app.services.report_cache import ReportCache
 
 
 class ReportService:
@@ -11,21 +11,33 @@ class ReportService:
     def __init__(
         self,
         repository: ReportRepository,
-        pdf_generator: PDFReportGenerator,
+        cache: ReportCache | None = None,
     ) -> None:
         self.repository = repository
-        self.pdf_generator = pdf_generator
+        self.cache = cache or ReportCache()
 
     async def generate_report(
         self,
         start_date: datetime,
         end_date: datetime,
     ) -> dict:
+        """Generate the complete report for the requested period."""
 
         if start_date >= end_date:
             raise ValueError(
                 "start_date must be earlier than end_date"
             )
+
+        cache_start = start_date.isoformat()
+        cache_end = end_date.isoformat()
+
+        cached_report = await self.cache.get(
+            cache_start,
+            cache_end,
+        )
+
+        if cached_report is not None:
+            return cached_report
 
         total_revenue = await self.repository.get_total_revenue(
             start_date,
@@ -64,7 +76,7 @@ class ReportService:
             end_date,
         )
 
-        return {
+        report = {
             "start_date": start_date,
             "end_date": end_date,
             "total_revenue": Decimal(total_revenue),
@@ -76,22 +88,10 @@ class ReportService:
             "top_customers": top_customers,
         }
 
-
-    async def generate_pdf_report(
-        self,
-        start_date: datetime,
-        end_date: datetime,
-    ):
-        report_data = await self.generate_report(
-            start_date,
-            end_date,
+        await self.cache.set(
+            cache_start,
+            cache_end,
+            report,
         )
 
-        file_path = self.pdf_generator.generate(
-            report_data
-        )
-
-        return {
-            "file_name": file_path.name,
-            "path": str(file_path),
-        }
+        return report

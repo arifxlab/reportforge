@@ -1,15 +1,24 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
-from app.api.routes.reports import router as reports_router
-from app.core.config import get_settings
+from app.core.exceptions import ReportGenerationError
 
-
-settings = get_settings()
 
 app = FastAPI(
-    title=settings.app_name,
-    version=settings.app_version,
-    debug=settings.debug,
+    title="ReportForge",
+    version="0.1.0",
 )
 
-app.include_router(reports_router)
+
+@app.exception_handler(ReportGenerationError)
+async def report_generation_exception_handler(
+    request: Request,
+    exc: ReportGenerationError,
+):
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "REPORT_GENERATION_FAILED",
+            "message": str(exc),
+        },
+    )
