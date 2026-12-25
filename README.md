@@ -9,7 +9,7 @@ ReportForge turns raw order data into a business summary for any date range: rev
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     C["Client"] --> API["FastAPI routes"] --> S["ReportService"]
     S <-->|"cached for 5 minutes"| R[("Redis")]
     S -->|"on cache miss"| Repo["ReportRepository<br/>SQL aggregations"] --> DB[("PostgreSQL")]
